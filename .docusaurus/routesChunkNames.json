@@ -1,101 +1,101 @@
 {
-  "/physical-ai-and-humanoid-robotics/markdown-page-87e": {
+  "/markdown-page-3d7": {
     "__comp": "1f391b9e",
     "__context": {
       "plugin": "a7456010"
     },
     "content": "393be207"
   },
-  "/physical-ai-and-humanoid-robotics/docs-733": {
+  "/docs-aa1": {
     "__comp": "5e95c892",
     "__context": {
       "plugin": "aba21aa0"
     }
   },
-  "/physical-ai-and-humanoid-robotics/docs-de9": {
+  "/docs-bc6": {
     "__comp": "a7bd4aaa",
-    "__props": "33f2a7ce"
+    "__props": "0058b4c6"
   },
-  "/physical-ai-and-humanoid-robotics/docs-d22": {
+  "/docs-60f": {
     "__comp": "a94703ab"
   },
-  "/physical-ai-and-humanoid-robotics/docs/-d34": {
+  "/docs/-698": {
     "__comp": "17896441",
     "content": "0e384e19"
   },
-  "/physical-ai-and-humanoid-robotics/docs/category/module-1-ros-2-fundamentals-b3f": {
+  "/docs/category/module-1-ros-2-fundamentals-91b": {
     "__comp": "14eb3368",
-    "__props": "3670972f"
+    "__props": "37c7ed79"
   },
-  "/physical-ai-and-humanoid-robotics/docs/category/module-2-gazebo--unity-fab": {
+  "/docs/category/module-2-gazebo--unity-c6a": {
     "__comp": "14eb3368",
-    "__props": "9e5e8168"
+    "__props": "ece70ea3"
   },
-  "/physical-ai-and-humanoid-robotics/docs/category/module-3-nvidia-isaac-fae": {
+  "/docs/category/module-3-nvidia-isaac-05c": {
     "__comp": "14eb3368",
-    "__props": "c1d7addf"
+    "__props": "4c48fd64"
   },
-  "/physical-ai-and-humanoid-robotics/docs/category/module-4-vision-language-action-ca7": {
+  "/docs/category/module-4-vision-language-action-a2d": {
     "__comp": "14eb3368",
-    "__props": "abcbc6f0"
+    "__props": "ff38e59e"
   },
-  "/physical-ai-and-humanoid-robotics/docs/hardware-requirements-816": {
+  "/docs/hardware-requirements-663": {
     "__comp": "17896441",
     "content": "122dbed4"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module1/week1-intro-physical-ai-d07": {
+  "/docs/module1/week1-intro-physical-ai-6d0": {
     "__comp": "17896441",
     "content": "771bbced"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module1/week2-intro-physical-ai-2-86c": {
+  "/docs/module1/week2-intro-physical-ai-2-e71": {
     "__comp": "17896441",
     "content": "177f9571"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module1/week3-ros-fundamentals-a42": {
+  "/docs/module1/week3-ros-fundamentals-501": {
     "__comp": "17896441",
     "content": "99cd054a"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module1/week4-ros-fundamentals-2-578": {
+  "/docs/module1/week4-ros-fundamentals-2-0be": {
     "__comp": "17896441",
     "content": "a3c905e5"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module1/week5-ros-fundamentals-3-ba2": {
+  "/docs/module1/week5-ros-fundamentals-3-008": {
     "__comp": "17896441",
     "content": "471a3dfc"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module2/week6-gazebo-568": {
+  "/docs/module2/week6-gazebo-7d3": {
     "__comp": "17896441",
     "content": "0c4cb230"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module2/week7-gazebo-unity-c6b": {
+  "/docs/module2/week7-gazebo-unity-b30": {
     "__comp": "17896441",
     "content": "a5c1d242"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module3/week10-isaac-3-267": {
+  "/docs/module3/week10-isaac-3-24b": {
     "__comp": "17896441",
     "content": "ce697950"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module3/week8-isaac-85d": {
+  "/docs/module3/week8-isaac-93a": {
     "__comp": "17896441",
     "content": "4b7b0de5"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module3/week9-isaac-2-ee0": {
+  "/docs/module3/week9-isaac-2-86f": {
     "__comp": "17896441",
     "content": "85a65298"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module4/week11-humanoid-dev-a27": {
+  "/docs/module4/week11-humanoid-dev-180": {
     "__comp": "17896441",
     "content": "26d97e15"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module4/week12-humanoid-dev-2-80e": {
+  "/docs/module4/week12-humanoid-dev-2-472": {
     "__comp": "17896441",
     "content": "123f6866"
   },
-  "/physical-ai-and-humanoid-robotics/docs/module4/week13-conversational-robotics-791": {
+  "/docs/module4/week13-conversational-robotics-f64": {
     "__comp": "17896441",
     "content": "375aa6ff"
   },
-  "/physical-ai-and-humanoid-robotics/-603": {
+  "/-e5f": {
     "__comp": "1df93b7f",
     "__context": {
       "plugin": "a7456010"

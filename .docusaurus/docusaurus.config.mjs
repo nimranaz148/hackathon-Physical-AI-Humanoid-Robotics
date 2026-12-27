@@ -8,7 +8,7 @@ export default {
   "tagline": "Bridging the gap between the digital brain and the physical body",
   "favicon": "img/favicon.ico",
   "url": "https://github.com",
-  "baseUrl": "/physical-ai-and-humanoid-robotics/",
+  "baseUrl": "/",
   "organizationName": "Nimra Naz ",
   "projectName": "physical-ai-and-humanoid-robotics",
   "onBrokenLinks": "warn",
@@ -129,7 +129,7 @@ export default {
           ]
         }
       ],
-      "copyright": "© 2025 Physical AI & Humanoid Robotics. Built with Docusaurus."
+      "copyright": "© 2026 Physical AI & Humanoid Robotics. Built with Docusaurus."
     },
     "prism": {
       "theme": {
