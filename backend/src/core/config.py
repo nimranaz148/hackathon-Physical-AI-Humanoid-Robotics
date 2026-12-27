@@ -11,7 +11,8 @@ class Settings:
         self.QDRANT_URL: str = os.getenv("QDRANT_URL", "")
         self.QDRANT_API_KEY: str = os.getenv("QDRANT_API_KEY", "")
         self.QDRANT_LOCAL_PATH: str = os.getenv("QDRANT_LOCAL_PATH", "qdrant_data")
-        self.NEON_DB_URL: str = self._get_required_env("NEON_DB_URL")
+        # Optional: without it the chat works, but sign-up/sign-in and chat logging are off
+        self.NEON_DB_URL: str = os.getenv("NEON_DB_URL", "")
         self.API_KEY: str = self._get_required_env("API_KEY")
         # Gemini OpenAI-compatible endpoint
         self.GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"

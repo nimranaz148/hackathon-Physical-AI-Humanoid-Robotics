@@ -8,6 +8,10 @@ class DBService:
         self.conn = None
 
     def get_connection(self):
+        if not settings.NEON_DB_URL:
+            raise RuntimeError(
+                "Database is not configured (NEON_DB_URL is not set); sign-up/sign-in are unavailable"
+            )
         if not self.conn or self.conn.closed:
             self.conn = psycopg2.connect(settings.NEON_DB_URL)
         return self.conn
@@ -119,9 +123,16 @@ class DBService:
                 }
             return None
 
-# Ensure tables are created on service initialization
+# Ensure tables are created on service initialization. The database is optional:
+# without NEON_DB_URL the AI tutor chat still works (no history logging, no auth).
 db_service = DBService()
-db_service.create_tables_if_not_exists()
+if settings.NEON_DB_URL:
+    try:
+        db_service.create_tables_if_not_exists()
+    except Exception as e:
+        print(f"Database unavailable, continuing without it: {e}")
+else:
+    print("NEON_DB_URL not set: running without a database (chat works; auth and chat logging are off).")
 
 if __name__ == "__main__":
     # Example usage:
