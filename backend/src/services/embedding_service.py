@@ -2,6 +2,7 @@ import time
 from openai import OpenAI
 from typing import List
 from src.core.config import settings
+from src.core.models import chat_model, embedding_model
 
 class EmbeddingService:
     """Embedding service using Gemini's OpenAI-compatible endpoint."""
@@ -13,7 +14,7 @@ class EmbeddingService:
             base_url=settings.GEMINI_BASE_URL
         )
         # Gemini embedding model (configurable via EMBEDDING_MODEL)
-        self.embedding_model = settings.EMBEDDING_MODEL
+        self.embedding_model = embedding_model()
 
     def get_embedding(self, text: str) -> List[float]:
         text = text.replace("\n", " ")
@@ -24,8 +25,9 @@ class EmbeddingService:
         # Replace newlines for better embedding quality
         processed_texts = [text.replace("\n", " ") for text in texts]
         
-        # Smaller batches + retries keep us inside Gemini's free-tier rate limits
-        batch_size = 50
+        # Gemini free tier allows ~100 embedded texts per minute: send 45 at a time
+        # and pause between batches; retries cover any remaining 429s
+        batch_size = 45
         all_embeddings = []
 
         for i in range(0, len(processed_texts), batch_size):
@@ -41,6 +43,8 @@ class EmbeddingService:
                     print(f"Embedding batch {i // batch_size + 1} failed ({e}); retrying in {wait}s")
                     time.sleep(wait)
             all_embeddings.extend([data.embedding for data in response.data])
+            if i + batch_size < len(processed_texts):
+                time.sleep(35)
 
         return all_embeddings
 

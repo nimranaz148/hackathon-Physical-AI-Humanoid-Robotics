@@ -214,7 +214,7 @@ export default function ChatPanel({ isOpen, onClose, selectedText }: ChatPanelPr
             .filter(h => h.user_message || h.ai_response),
           selected_text: selectedText || null,
         }),
-      }, 90000); // the agent can take a while (RAG search + LLM)
+      }, 150000); // the agent can take a while (RAG search + LLM, free-tier Gemini)
 
       const fullText = await readChatResponse(response);
       if (!fullText.trim()) {

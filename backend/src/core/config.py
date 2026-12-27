@@ -19,6 +19,9 @@ class Settings:
         # Model names are configurable because Google retires older Gemini models.
         self.CHAT_MODEL: str = os.getenv("CHAT_MODEL", "gemini-2.5-flash")
         self.EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+        # Gemini 3 models "think" before answering (30-40s by default). "low" keeps
+        # answers fast; set "" to use the model default.
+        self.REASONING_EFFORT: str = os.getenv("REASONING_EFFORT", "low")
         # Optional: absolute path to the textbook markdown docs used by /api/ingest
         self.DOCS_PATH: str = os.getenv("DOCS_PATH", "")
 

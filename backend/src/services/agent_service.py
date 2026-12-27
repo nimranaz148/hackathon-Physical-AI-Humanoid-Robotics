@@ -6,11 +6,13 @@ Implements proper RAG by pre-fetching context from vector database.
 import json
 from typing import List, Dict, Optional, AsyncGenerator, Annotated
 from openai import AsyncOpenAI
-from agents import Agent, OpenAIChatCompletionsModel, Runner, function_tool, set_tracing_disabled
+from agents import Agent, ModelSettings, OpenAIChatCompletionsModel, Runner, function_tool, set_tracing_disabled
 from src.services.embedding_service import EmbeddingService
 from src.services.vector_store_service import VectorStoreService
 from src.services.db_service import db_service
 from src.core.config import settings
+from src.core.models import chat_model, chat_models, embedding_model
+import asyncio
 
 # Disable tracing for cleaner output
 set_tracing_disabled(True)
@@ -262,11 +264,13 @@ class TextbookAgent:
         # Use Gemini's OpenAI-compatible endpoint
         self.client = AsyncOpenAI(
             api_key=settings.GEMINI_API_KEY,
-            base_url=settings.GEMINI_BASE_URL
+            base_url=settings.GEMINI_BASE_URL,
+            max_retries=1,  # we fall back to another model instead of long retries
+            timeout=90,
         )
         # Create OpenAI Agents SDK model with Gemini backend
         self.model = OpenAIChatCompletionsModel(
-            model=settings.CHAT_MODEL,
+            model=chat_model(),
             openai_client=self.client
         )
         self.embedding_service = EmbeddingService()
@@ -429,7 +433,8 @@ When answering:
             search_query = f"{user_message} {selected_text[:500]}"
         
         # Pre-fetch context from vector database
-        textbook_context = self._search_textbook(search_query)
+        # Blocking (sync) work runs in a thread so it cannot stall other requests
+        textbook_context = await asyncio.to_thread(self._search_textbook, search_query)
         user_context = self._get_user_context(user_id)
         
         # Build dynamic system prompt with context
@@ -441,6 +446,9 @@ When answering:
             instructions=system_prompt,
             model=self.model,
             tools=[navigate_to_page, list_available_pages],  # Add navigation tools
+            model_settings=ModelSettings(
+                extra_body={"reasoning_effort": settings.REASONING_EFFORT} if settings.REASONING_EFFORT else None
+            ),
         )
         
         # Build user message
@@ -462,10 +470,24 @@ When answering:
 
         try:
             # Use OpenAI Agents SDK Runner to execute the agent
-            result = await Runner.run(
-                agent,
-                input=agent_input
-            )
+            # Try the chosen model; on overload/quota/unavailable errors fall back
+            # to the next available Gemini model.
+            result = None
+            last_error = None
+            for model_name in chat_models():
+                agent.model = OpenAIChatCompletionsModel(model=model_name, openai_client=self.client)
+                try:
+                    result = await Runner.run(agent, input=agent_input)
+                    break
+                except Exception as model_error:
+                    status = getattr(model_error, "status_code", None)
+                    print(f"Model {model_name!r} failed ({status}): {model_error}")
+                    last_error = model_error
+                    timed_out = "timeout" in type(model_error).__name__.lower()
+                    if status not in (404, 429, 500, 503) and not timed_out:
+                        break
+            if result is None:
+                raise last_error
             
             # Get the final output
             response_text = str(result.final_output or "")
@@ -484,7 +506,8 @@ When answering:
             
             full_response.append(response_text)
         except Exception as e:
-            print(f"Agent error: {e}")
+            import traceback; traceback.print_exc()
+            print(f"Agent error: {e!r}")
             full_response = [f"**Error:** {str(e)}. Please try again."]
 
         # Yield the response (or the error message)

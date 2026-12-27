@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any
 from openai import OpenAI
 from src.api.security import get_api_key
 from src.core.config import settings
+from src.core.models import chat_model, embedding_model
 
 router = APIRouter()
 
@@ -99,7 +100,7 @@ Guidelines:
 - Preserve markdown formatting"""
 
         response = client.chat.completions.create(
-            model=settings.CHAT_MODEL,
+            model=chat_model(),
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"{background_summary}\n\nContent to personalize:\n\n{request.content}"}
@@ -141,7 +142,7 @@ CRITICAL GUIDELINES:
 - For Urdu: Use proper Urdu script and right-to-left text flow"""
 
         response = client.chat.completions.create(
-            model=settings.CHAT_MODEL,
+            model=chat_model(),
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"Translate to {request.target_language}:\n\n{request.content}"}
