@@ -4,8 +4,7 @@ import useIsBrowser from '@docusaurus/useIsBrowser';
 import { JSX } from 'react/jsx-runtime';
 
 // API Configuration
-const API_URL = 'https://web-production-f46fe.up.railway.app';
-const API_KEY = 'backend1234'
+import { API_URL } from '@site/src/config';
 
 // Helper function for mobile-friendly fetch with timeout
 async function fetchWithTimeout(
@@ -97,7 +96,7 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await fetchWithTimeout(`${API_URL}/auth/signin`, {
+      const response = await fetchWithTimeout(`${API_URL}/api/auth/signin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -131,7 +130,7 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
 
   const signup = async (email: string, password: string, name: string, background: UserBackground) => {
     try {
-      const response = await fetchWithTimeout(`${API_URL}/auth/signup`, {
+      const response = await fetchWithTimeout(`${API_URL}/api/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, name, background }),
@@ -166,7 +165,7 @@ export function AuthProvider({ children }: AuthProviderProps): JSX.Element {
   const logout = async () => {
     try {
       if (sessionToken) {
-        await fetchWithTimeout(`${API_URL}/auth/signout?session_token=${sessionToken}`, {
+        await fetchWithTimeout(`${API_URL}/api/auth/signout?session_token=${sessionToken}`, {
           method: 'POST',
         }, 10000); // Shorter timeout for logout
       }

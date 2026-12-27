@@ -6,6 +6,8 @@ import { useHistory } from '@docusaurus/router';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { AuthContext } from '@site/src/components/AuthContext';
 import styles from './ChatPanel.module.css';
+// API URL and key live in src/config.ts (localhost -> local backend automatically)
+import { API_URL, API_KEY } from '@site/src/config';
 
 interface Message {
   id: string;
@@ -26,17 +28,39 @@ interface ChatPanelProps {
 type PanelSize = 'small' | 'medium' | 'large';
 
 
-// -------------------------------------------------------------------------
-// API Configuration
-let API_URL = 'https://simple-hackathon-physical-ai-and-humanoid-roboti-production.up.railway.app' ;
 
-// Agar browser mein 'localhost' likha hai, to Local Backend use karo
-if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
-  API_URL = 'http://localhost:8000';
+/**
+ * Parse a Server-Sent Events body (what the backend's /api/chat returns via
+ * sse-starlette). Multi-line messages arrive as several "data:" lines in one
+ * event, so they are joined with "\n" to keep markdown intact. Falls back to
+ * JSON ({ response }) or plain text if the backend does not stream.
+ */
+async function readChatResponse(response: Response): Promise<string> {
+  const contentType = response.headers.get('content-type') || '';
+
+  if (contentType.includes('application/json')) {
+    const data = await response.json();
+    return data.response ?? data.message ?? '';
+  }
+
+  const raw = await response.text();
+  if (!contentType.includes('text/event-stream') && !/^data:/m.test(raw)) {
+    return raw;
+  }
+
+  const events = raw.replace(/\r\n/g, '\n').split('\n\n');
+  const parts: string[] = [];
+  for (const event of events) {
+    const dataLines = event
+      .split('\n')
+      .filter(line => line.startsWith('data:'))
+      .map(line => line.slice(5).replace(/^ /, ''));
+    if (dataLines.length === 0) continue;
+    const data = dataLines.join('\n');
+    if (data !== '[DONE]') parts.push(data);
+  }
+  return parts.join('');
 }
-
-const API_KEY = 'password123';
-// -------------------------------------------------------------------------
 
 
 
@@ -164,12 +188,21 @@ export default function ChatPanel({ isOpen, onClose, selectedText }: ChatPanelPr
     setError(null);
 
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-API-Key': API_KEY,
+      };
+      // Personalize answers for signed-in users and tell the bot which page is open
+      if (isAuthenticated && user?.id) {
+        headers['X-User-ID'] = user.id;
+      }
+      if (typeof window !== 'undefined') {
+        headers['X-Current-Page'] = window.location.href;
+      }
+
       const response = await fetchWithTimeout(`${API_URL}/api/chat`, {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json', 
-          'X-API-Key': API_KEY 
-        },
+        headers,
         body: JSON.stringify({
           message: input,
           history: messages
@@ -181,30 +214,64 @@ export default function ChatPanel({ isOpen, onClose, selectedText }: ChatPanelPr
             .filter(h => h.user_message || h.ai_response),
           selected_text: selectedText || null,
         }),
-      });
+      }, 90000); // the agent can take a while (RAG search + LLM)
 
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
+      const fullText = await readChatResponse(response);
+      if (!fullText.trim()) {
+        throw new Error('The AI tutor returned an empty answer. Please try again.');
       }
 
-      const data = await response.json();
-      
+      // Pull out the navigation marker the backend appends, e.g. [[REDIRECT:/docs/module3/week9-isaac-2#vslam]]
+      const redirectMatch = fullText.match(REDIRECT_REGEX);
+      const redirectUrl = redirectMatch ? redirectMatch[1].trim() : undefined;
+      const displayContent = fullText.replace(REDIRECT_REGEX, '').trim();
+      const assistantId = Date.now().toString();
+
       // Replace thinking message with actual response
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === thinkingMessage.id 
+      setMessages(prev =>
+        prev.map(msg =>
+          msg.id === thinkingMessage.id
             ? {
                 ...msg,
-                id: Date.now().toString(),
-                content: data.response,
+                id: assistantId,
+                content: displayContent,
                 isThinking: false,
+                redirect: redirectUrl,
+                redirectStatus: redirectUrl ? 'navigating' : undefined,
               }
             : msg
         )
       );
 
+      if (redirectUrl) {
+        // Give the user a moment to read the reply, then navigate
+        setTimeout(() => {
+          setMessages(prev =>
+            prev.map(m => (m.id === assistantId ? { ...m, redirectStatus: 'done' } : m))
+          );
+          const [path, anchor] = redirectUrl.split('#');
+          const fullPath = path
+            ? (baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl) + path
+            : window.location.pathname;
+          routerHistory.push(anchor ? `${fullPath}#${anchor}` : fullPath);
+          if (anchor) {
+            setTimeout(() => {
+              document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 500);
+          }
+        }, 2000);
+      }
+
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send message');
+      let message = err instanceof Error ? err.message : 'Failed to send message';
+      if (message.includes('403')) {
+        message = 'AI tutor rejected the API key. Make sure API_KEY in src/config.ts matches the backend.';
+      } else if (message.includes('404')) {
+        message = `AI tutor backend not found at ${API_URL}. Is the backend deployed and running?`;
+      } else if (message.startsWith('Network error')) {
+        message = `Could not reach the AI tutor backend (${API_URL}). It may be offline.`;
+      }
+      setError(message);
       // Remove the thinking message on error
       setMessages(prev => prev.filter(msg => msg.id !== thinkingMessage.id));
     } finally {

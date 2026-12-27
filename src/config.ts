@@ -1,20 +1,19 @@
-// src\config.ts
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+// src/config.ts
+// Single place for the backend URL and API key. Every component imports from here,
+// so when the backend moves you only change PRODUCTION_API_URL.
 
-// For use in React components
-export function useApiConfig() {
-  const { siteConfig } = useDocusaurusContext();
-  const customFields = siteConfig.customFields as {
-    apiUrl?: string;
-    apiKey?: string;
-  };
-  
-  return {
-    apiUrl: customFields?.apiUrl || 'https://web-production-f46fe.up.railway.app',
-    apiKey: customFields?.apiKey || '',
-  };
-}
+// Public URL of the deployed FastAPI backend (Railway). Update this after deploying.
+const PRODUCTION_API_URL = 'https://web-production-f46fe.up.railway.app';
 
-// For use outside React components (fallback values)
-export const API_URL = 'https://web-production-f46fe.up.railway.app';
-export const API_KEY = '';
+// Local backend (cd backend && python run.py) used when the site runs on localhost.
+const LOCAL_API_URL = 'http://localhost:8000';
+
+const isLocalhost =
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+export const API_URL = isLocalhost ? LOCAL_API_URL : PRODUCTION_API_URL;
+
+// Must match API_KEY in the backend's environment (backend/.env or Railway variables).
+// Note: anything in frontend code is visible to visitors; this only stops casual misuse.
+export const API_KEY = 'backend1234';
