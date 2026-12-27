@@ -12,8 +12,20 @@ class DBService:
             raise RuntimeError(
                 "Database is not configured (NEON_DB_URL is not set); sign-up/sign-in are unavailable"
             )
-        if not self.conn or self.conn.closed:
-            self.conn = psycopg2.connect(settings.NEON_DB_URL)
+        # Neon closes idle connections (scale to zero), and conn.closed does not
+        # notice that, so ping the cached connection and reconnect if it is dead.
+        if self.conn and not self.conn.closed:
+            try:
+                with self.conn.cursor() as cur:
+                    cur.execute("SELECT 1")
+                self.conn.rollback()
+                return self.conn
+            except Exception:
+                try:
+                    self.conn.close()
+                except Exception:
+                    pass
+        self.conn = psycopg2.connect(settings.NEON_DB_URL, connect_timeout=15)
         return self.conn
 
     def create_tables_if_not_exists(self):
