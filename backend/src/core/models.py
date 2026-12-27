@@ -90,7 +90,35 @@ def chat_models() -> List[str]:
 
 
 def fallback_configured() -> bool:
-    return bool(settings.FALLBACK_API_KEY and settings.FALLBACK_BASE_URL and settings.FALLBACK_MODEL)
+    return bool(settings.FALLBACK_API_KEY and settings.FALLBACK_BASE_URL)
+
+
+# Preferred fallback models (substring match, best first) and models never to use
+_FALLBACK_PREFER = ("gpt-oss-120b", "llama-4", "llama-3.3-70b", "kimi", "qwen", "deepseek", "llama", "gpt-oss")
+_FALLBACK_NEVER = ("guard", "whisper", "tts", "embed", "distil", "compound", "vision", "audio", "safety", "prompt")
+
+
+@lru_cache(maxsize=1)
+def fallback_model() -> str:
+    """Configured fallback model if the provider has it, else the best one it lists."""
+    preferred = settings.FALLBACK_MODEL
+    try:
+        client = OpenAI(api_key=settings.FALLBACK_API_KEY, base_url=settings.FALLBACK_BASE_URL)
+        ids = [m.id for m in client.models.list()]
+    except Exception as e:
+        print(f"Could not list fallback models ({e}); using {preferred!r}")
+        return preferred
+    if preferred and preferred in ids:
+        return preferred
+    usable = [m for m in ids if not any(w in m.lower() for w in _FALLBACK_NEVER)]
+    for want in _FALLBACK_PREFER:
+        match = sorted(m for m in usable if want in m.lower())
+        if match:
+            print(f"Fallback model {preferred!r} not available; using {match[-1]!r}")
+            return match[-1]
+    chosen = usable[0] if usable else preferred
+    print(f"Fallback model {preferred!r} not available; using {chosen!r}")
+    return chosen
 
 
 def llm_targets() -> List[dict]:
@@ -102,7 +130,7 @@ def llm_targets() -> List[dict]:
         for m in chat_models()
     ]
     if fallback_configured():
-        targets.append({"provider": settings.FALLBACK_PROVIDER, "model": settings.FALLBACK_MODEL,
+        targets.append({"provider": settings.FALLBACK_PROVIDER, "model": fallback_model(),
                         "api_key": settings.FALLBACK_API_KEY, "base_url": settings.FALLBACK_BASE_URL,
                         "extra": {}})
     return targets
