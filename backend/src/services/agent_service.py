@@ -508,7 +508,15 @@ When answering:
         except Exception as e:
             import traceback; traceback.print_exc()
             print(f"Agent error: {e!r}")
-            full_response = [f"**Error:** {str(e)}. Please try again."]
+            status = getattr(e, "status_code", None)
+            if status == 429:
+                msg = ("The AI tutor has reached its free usage limit for now (Gemini quota). "
+                       "Please try again in a few minutes, or tomorrow if the daily limit was used up.")
+            elif status in (500, 503) or "timeout" in type(e).__name__.lower():
+                msg = "The AI service is busy right now. Please try again in a minute."
+            else:
+                msg = f"Something went wrong: {e}. Please try again."
+            full_response = [f"**Sorry!** {msg}"]
 
         # Yield the response (or the error message)
         yield "".join(full_response)
