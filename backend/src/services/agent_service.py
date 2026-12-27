@@ -11,7 +11,7 @@ from src.services.embedding_service import EmbeddingService
 from src.services.vector_store_service import VectorStoreService
 from src.services.db_service import db_service
 from src.core.config import settings
-from src.core.models import chat_model, chat_models, embedding_model
+from src.core.models import chat_model, chat_models, embedding_model, llm_targets, is_retryable
 import asyncio
 
 # Disable tracing for cleaner output
@@ -302,7 +302,8 @@ class TextbookAgent:
             
             return context
         except Exception as e:
-            return f"Error searching textbook: {str(e)}"
+            print(f"Textbook search failed: {e}")
+            return "TEXTBOOK CONTENT: (search unavailable right now; answer from general knowledge of the course topics)"
     
     def _source_to_nav_path(self, source: str) -> str:
         """Convert a source file path to a navigation path for the chatbot."""
@@ -470,22 +471,32 @@ When answering:
 
         try:
             # Use OpenAI Agents SDK Runner to execute the agent
-            # Try the chosen model; on overload/quota/unavailable errors fall back
-            # to the next available Gemini model.
+            # Try Gemini models in order; on quota/overload/missing-model errors move
+            # on, and finally use the fallback provider (FALLBACK_API_KEY) if set.
             result = None
             last_error = None
-            for model_name in chat_models():
-                agent.model = OpenAIChatCompletionsModel(model=model_name, openai_client=self.client)
+            skip_gemini = False
+            for target in llm_targets():
+                if skip_gemini and target["provider"] == "gemini":
+                    continue
+                if target["provider"] == "gemini":
+                    client = self.client
+                    agent.model_settings = ModelSettings(extra_body=target["extra"] or None)
+                else:
+                    client = AsyncOpenAI(api_key=target["api_key"], base_url=target["base_url"],
+                                         max_retries=1, timeout=90)
+                    agent.model_settings = ModelSettings()
+                agent.model = OpenAIChatCompletionsModel(model=target["model"], openai_client=client)
                 try:
                     result = await Runner.run(agent, input=agent_input)
+                    if target["provider"] != "gemini":
+                        print(f"Answered by fallback provider {target['provider']} ({target['model']})")
                     break
                 except Exception as model_error:
-                    status = getattr(model_error, "status_code", None)
-                    print(f"Model {model_name!r} failed ({status}): {model_error}")
+                    print(f"{target['provider']} model {target['model']!r} failed: {model_error}")
                     last_error = model_error
-                    timed_out = "timeout" in type(model_error).__name__.lower()
-                    if status not in (404, 429, 500, 503) and not timed_out:
-                        break
+                    if target["provider"] == "gemini" and not is_retryable(model_error):
+                        skip_gemini = True
             if result is None:
                 raise last_error
             

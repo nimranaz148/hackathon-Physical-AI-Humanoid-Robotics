@@ -9,7 +9,7 @@ from typing import Optional, Dict, Any
 from openai import OpenAI
 from src.api.security import get_api_key
 from src.core.config import settings
-from src.core.models import chat_models
+from src.core.models import llm_targets, is_retryable
 
 router = APIRouter()
 
@@ -21,21 +21,26 @@ client = OpenAI(
 
 
 def _complete(messages, temperature: float, max_tokens: int) -> str:
-    """Chat completion with the same model fallback as the tutor chat."""
-    extra = {"reasoning_effort": settings.REASONING_EFFORT} if settings.REASONING_EFFORT else {}
+    """Chat completion: Gemini models first, then the fallback provider (if set)."""
     last_error = None
-    for model in chat_models():
+    skip_gemini = False
+    for target in llm_targets():
+        if skip_gemini and target["provider"] == "gemini":
+            continue
         try:
-            response = client.chat.completions.create(
-                model=model, messages=messages, temperature=temperature, max_tokens=max_tokens, **extra
+            target_client = client if target["provider"] == "gemini" else OpenAI(
+                api_key=target["api_key"], base_url=target["base_url"], max_retries=1, timeout=90
+            )
+            response = target_client.chat.completions.create(
+                model=target["model"], messages=messages, temperature=temperature,
+                max_tokens=max_tokens, **target["extra"]
             )
             return response.choices[0].message.content
         except Exception as e:
-            status = getattr(e, "status_code", None)
-            print(f"Model {model!r} failed ({status}): {e}")
+            print(f"{target['provider']} model {target['model']!r} failed: {e}")
             last_error = e
-            if status not in (404, 429, 500, 503) and "timeout" not in type(e).__name__.lower():
-                break
+            if target["provider"] == "gemini" and not is_retryable(e):
+                skip_gemini = True  # go straight to the fallback provider
     raise last_error
 
 

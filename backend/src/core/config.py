@@ -22,6 +22,21 @@ class Settings:
         # Gemini 3 models "think" before answering (30-40s by default). "low" keeps
         # answers fast; set "" to use the model default.
         self.REASONING_EFFORT: str = os.getenv("REASONING_EFFORT", "low")
+        # Optional second LLM provider (any OpenAI-compatible API), used when every
+        # Gemini model fails (quota 429 / overload 503). FALLBACK_PROVIDER picks
+        # defaults for the URL and model; FALLBACK_BASE_URL / FALLBACK_MODEL override.
+        provider = os.getenv("FALLBACK_PROVIDER", "groq").strip().lower()
+        presets = {
+            "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+            "deepseek": ("https://api.deepseek.com", "deepseek-chat"),
+            "openrouter": ("https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"),
+            "opencode": ("https://opencode.ai/zen/v1", ""),
+        }
+        default_url, default_model = presets.get(provider, ("", ""))
+        self.FALLBACK_PROVIDER: str = provider
+        self.FALLBACK_API_KEY: str = os.getenv("FALLBACK_API_KEY", "")
+        self.FALLBACK_BASE_URL: str = os.getenv("FALLBACK_BASE_URL", default_url)
+        self.FALLBACK_MODEL: str = os.getenv("FALLBACK_MODEL", default_model)
         # Optional: absolute path to the textbook markdown docs used by /api/ingest
         self.DOCS_PATH: str = os.getenv("DOCS_PATH", "")
 

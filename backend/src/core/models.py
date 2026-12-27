@@ -87,3 +87,28 @@ def chat_models() -> List[str]:
     first = chat_model()
     others = [m for m in _chat_candidates(_available_models()) if m != first]
     return [first] + others[:4]
+
+
+def fallback_configured() -> bool:
+    return bool(settings.FALLBACK_API_KEY and settings.FALLBACK_BASE_URL and settings.FALLBACK_MODEL)
+
+
+def llm_targets() -> List[dict]:
+    """Every model to try, in order: Gemini models first, then the fallback provider."""
+    effort = {"reasoning_effort": settings.REASONING_EFFORT} if settings.REASONING_EFFORT else {}
+    targets = [
+        {"provider": "gemini", "model": m, "api_key": settings.GEMINI_API_KEY,
+         "base_url": settings.GEMINI_BASE_URL, "extra": effort}
+        for m in chat_models()
+    ]
+    if fallback_configured():
+        targets.append({"provider": settings.FALLBACK_PROVIDER, "model": settings.FALLBACK_MODEL,
+                        "api_key": settings.FALLBACK_API_KEY, "base_url": settings.FALLBACK_BASE_URL,
+                        "extra": {}})
+    return targets
+
+
+def is_retryable(error: Exception) -> bool:
+    """Quota, overload, missing model or timeout: worth trying the next model."""
+    status = getattr(error, "status_code", None)
+    return status in (404, 429, 500, 502, 503) or "timeout" in type(error).__name__.lower()
