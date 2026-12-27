@@ -20,3 +20,5 @@ dist/
 .mypy_cache/
 .pytest_cache/
 htmlcov/
+# Local Qdrant storage
+qdrant_data/

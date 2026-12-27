@@ -2,8 +2,8 @@
 // Single place for the backend URL and API key. Every component imports from here,
 // so when the backend moves you only change PRODUCTION_API_URL.
 
-// Public URL of the deployed FastAPI backend (Railway). Update this after deploying.
-const PRODUCTION_API_URL = 'https://web-production-f46fe.up.railway.app';
+// Public URL of the deployed FastAPI backend (Hugging Face Space nimranaz/physical-ai-tutor-backend).
+const PRODUCTION_API_URL = 'https://nimranaz-physical-ai-tutor-backend.hf.space';
 
 // Local backend (cd backend && python run.py) used when the site runs on localhost.
 const LOCAL_API_URL = 'http://localhost:8000';

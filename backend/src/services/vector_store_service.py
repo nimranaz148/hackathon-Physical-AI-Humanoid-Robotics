@@ -4,13 +4,39 @@ import hashlib
 
 from src.core.config import settings
 
+COLLECTION_NAME = "textbook_embeddings"
+_shared_client = None
+
+
+def get_qdrant_client() -> QdrantClient:
+    """One shared client per process.
+
+    With QDRANT_URL set, connects to Qdrant Cloud. Without it, runs Qdrant in
+    local mode (no server, no account) storing data under QDRANT_LOCAL_PATH.
+    Local mode allows only one client per folder, hence the shared instance.
+    """
+    global _shared_client
+    if _shared_client is None:
+        if settings.QDRANT_URL:
+            _shared_client = QdrantClient(url=settings.QDRANT_URL, api_key=settings.QDRANT_API_KEY or None)
+        else:
+            print(f"QDRANT_URL not set: using local Qdrant storage at {settings.QDRANT_LOCAL_PATH}")
+            _shared_client = QdrantClient(path=settings.QDRANT_LOCAL_PATH)
+    return _shared_client
+
+
+def collection_has_data() -> bool:
+    """True if the textbook collection exists and holds at least one vector."""
+    client = get_qdrant_client()
+    if not client.collection_exists(COLLECTION_NAME):
+        return False
+    return client.count(COLLECTION_NAME).count > 0
+
+
 class VectorStoreService:
     def __init__(self):
-        self.client = QdrantClient(
-            url=settings.QDRANT_URL,
-            api_key=settings.QDRANT_API_KEY,
-        )
-        self.collection_name = "textbook_embeddings"
+        self.client = get_qdrant_client()
+        self.collection_name = COLLECTION_NAME
         self.vector_size = 768  # Default; overridden by the real embedding size at ingest time
 
     def recreate_collection(self, vector_size: int = None):

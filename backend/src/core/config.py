@@ -6,8 +6,11 @@ load_dotenv()
 class Settings:
     def __init__(self):
         self.GEMINI_API_KEY: str = self._get_required_env("GEMINI_API_KEY")
-        self.QDRANT_URL: str = self._get_required_env("QDRANT_URL")
-        self.QDRANT_API_KEY: str = self._get_required_env("QDRANT_API_KEY")
+        # Qdrant Cloud is optional. Without QDRANT_URL the backend uses Qdrant's
+        # local mode (no server/account) and ingests the docs on startup.
+        self.QDRANT_URL: str = os.getenv("QDRANT_URL", "")
+        self.QDRANT_API_KEY: str = os.getenv("QDRANT_API_KEY", "")
+        self.QDRANT_LOCAL_PATH: str = os.getenv("QDRANT_LOCAL_PATH", "qdrant_data")
         self.NEON_DB_URL: str = self._get_required_env("NEON_DB_URL")
         self.API_KEY: str = self._get_required_env("API_KEY")
         # Gemini OpenAI-compatible endpoint

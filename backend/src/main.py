@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from src.api.ingest import router as ingest_router
+from src.api.ingest import router as ingest_router, start_auto_ingest
 from src.api.chat import router as chat_router
 from src.api.content import router as content_router
 from src.api.auth import router as auth_router
@@ -22,6 +22,9 @@ app.include_router(ingest_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(content_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+
+# Fill the vector store from the textbook docs if it is empty (local Qdrant mode)
+start_auto_ingest()
 
 @app.get("/")
 async def root():
