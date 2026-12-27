@@ -10,7 +10,7 @@ import { API_URL } from '@site/src/config';
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
-  timeout: number = 30000
+  timeout: number = 90000 // backend may need to wake up (Hugging Face Space)
 ): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
