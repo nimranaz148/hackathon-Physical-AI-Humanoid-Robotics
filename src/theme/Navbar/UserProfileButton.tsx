@@ -1,5 +1,6 @@
 // src\theme\Navbar\UserProfileButton.tsx
 import React, { useState, useContext, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useColorMode } from '@docusaurus/theme-common';
 import { AuthContext } from '@site/src/components/AuthContext';
 import styles from './UserProfileButton.module.css';
@@ -249,6 +250,7 @@ export default function UserProfileButton(): JSX.Element {
 
       {/* Auth Modal */}
       {showAuthModal && (
+        createPortal(
         <div className={styles.modalOverlay} onClick={() => setShowAuthModal(false)}>
           <div className={styles.modal} onClick={e => e.stopPropagation()}>
             <button className={styles.closeButton} onClick={() => setShowAuthModal(false)}>×</button>
@@ -357,11 +359,14 @@ export default function UserProfileButton(): JSX.Element {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
+      )
       )}
 
       {/* Edit Profile Modal */}
       {showEditModal && (
+        createPortal(
         <div className={styles.modalOverlay} onClick={() => setShowEditModal(false)}>
           <div className={styles.modal} onClick={e => e.stopPropagation()}>
             <button className={styles.closeButton} onClick={() => setShowEditModal(false)}>×</button>
@@ -413,7 +418,9 @@ export default function UserProfileButton(): JSX.Element {
               <button type="submit" className={styles.submitButton}>Save Changes</button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
+      )
       )}
     </div>
   );
