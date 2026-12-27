@@ -1,3 +1,4 @@
+import asyncio
 """
 Content personalization and translation API endpoints.
 Uses Gemini's OpenAI-compatible endpoint.
@@ -8,7 +9,7 @@ from typing import Optional, Dict, Any
 from openai import OpenAI
 from src.api.security import get_api_key
 from src.core.config import settings
-from src.core.models import chat_model, embedding_model
+from src.core.models import chat_models
 
 router = APIRouter()
 
@@ -17,6 +18,25 @@ client = OpenAI(
     api_key=settings.GEMINI_API_KEY,
     base_url=settings.GEMINI_BASE_URL
 )
+
+
+def _complete(messages, temperature: float, max_tokens: int) -> str:
+    """Chat completion with the same model fallback as the tutor chat."""
+    extra = {"reasoning_effort": settings.REASONING_EFFORT} if settings.REASONING_EFFORT else {}
+    last_error = None
+    for model in chat_models():
+        try:
+            response = client.chat.completions.create(
+                model=model, messages=messages, temperature=temperature, max_tokens=max_tokens, **extra
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            status = getattr(e, "status_code", None)
+            print(f"Model {model!r} failed ({status}): {e}")
+            last_error = e
+            if status not in (404, 429, 500, 503) and "timeout" not in type(e).__name__.lower():
+                break
+    raise last_error
 
 
 class UserBackground(BaseModel):
@@ -99,17 +119,15 @@ Guidelines:
 - Keep all technical accuracy intact
 - Preserve markdown formatting"""
 
-        response = client.chat.completions.create(
-            model=chat_model(),
-            messages=[
+        personalized = await asyncio.to_thread(
+            _complete,
+            [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"{background_summary}\n\nContent to personalize:\n\n{request.content}"}
             ],
-            temperature=0.7,
-            max_tokens=8000
+            0.7,
+            8000,
         )
-        
-        personalized = response.choices[0].message.content
         
         return PersonalizeResponse(
             personalized_content=personalized,
@@ -141,17 +159,15 @@ CRITICAL GUIDELINES:
 - Ensure the translation reads naturally in {request.target_language}
 - For Urdu: Use proper Urdu script and right-to-left text flow"""
 
-        response = client.chat.completions.create(
-            model=chat_model(),
-            messages=[
+        translated = await asyncio.to_thread(
+            _complete,
+            [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"Translate to {request.target_language}:\n\n{request.content}"}
             ],
-            temperature=0.3,  # Lower temperature for more consistent translations
-            max_tokens=8000
+            0.3,
+            8000,
         )
-        
-        translated = response.choices[0].message.content
         
         return TranslateResponse(
             translated_content=translated,
